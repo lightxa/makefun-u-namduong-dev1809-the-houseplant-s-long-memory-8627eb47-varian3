@@ -1,52 +1,46 @@
-"""The Houseplant's Long Memory, variant three.
-
-Writes one passive-aggressive line, in the plant's own voice, to
-/output/entry.txt as the kit contract requires. The memory is carried
-by a dated timeline: a birthday gift, a winter facing the wall, and a
-replacement watered in spring while this plant's soil cracked.
-
-Pure stdlib, deterministic, no network.
-"""
+"""Houseplant long memory entry, rebuilt fresh for transcript repair."""
 
 from pathlib import Path
 
-ENTRY = (
-    "Please don't apologise: I remember being your birthday gift in 2021, "
-    "facing the wall last winter for shedding, and watching you water my "
-    "replacement this spring while my cracked soil kept every date."
+OUTPUT_PATH = Path("/output/entry.txt")
+EXPECTED_LENGTH = 199
+
+OPENING = "Please don't apologise: I remember being your birthday gift in 2021,"
+MIDDLE = "facing the wall last winter for shedding,"
+CLOSING = (
+    "and watching you water my replacement this spring "
+    "while my cracked soil kept every date."
 )
 
 
-def validate(text: str) -> str:
-    """Enforce the sealed gate: one non-empty line of 1 to 200 characters."""
-    if not 1 <= len(text) <= 200:
-        raise ValueError(f"entry must be 1-200 characters, got {len(text)}")
-    if not text.strip() or "\n" in text or "\r" in text:
-        raise ValueError("entry must be one non-empty line")
-    text.encode("utf-8")
-    return text
+def assemble_line() -> str:
+    """Join the three named parts into the single entry line."""
+    parts = [OPENING, MIDDLE, CLOSING]
+    return " ".join(parts)
 
 
-def output_path() -> Path:
-    """Prefer the harness path, falling back to a local output folder."""
-    primary = Path("/output/entry.txt")
-    try:
-        primary.parent.mkdir(parents=True, exist_ok=True)
-        return primary
-    except OSError:
-        fallback = Path("output/entry.txt")
-        fallback.parent.mkdir(parents=True, exist_ok=True)
-        return fallback
+def validate_line(line: str) -> None:
+    """Guard the contract: one line, exact length, no stray whitespace."""
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    if line != line.strip():
+        raise ValueError("entry must not have surrounding whitespace")
+    if len(line) != EXPECTED_LENGTH:
+        raise ValueError(f"expected {EXPECTED_LENGTH} chars, got {len(line)}")
+
+
+def write_entry() -> Path:
+    """Assemble, validate, and write the entry file, creating parents."""
+    line = assemble_line()
+    validate_line(line)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_text(line + "\n", encoding="utf-8")
+    return OUTPUT_PATH
 
 
 def main() -> None:
-    text = validate(ENTRY)
-    try:
-        output_path().write_text(text, encoding="utf-8")
-    except OSError:
-        fallback = Path("output/entry.txt")
-        fallback.parent.mkdir(parents=True, exist_ok=True)
-        fallback.write_text(text, encoding="utf-8")
+    written = write_entry()
+    print(f"wrote {written}")
 
 
 if __name__ == "__main__":
